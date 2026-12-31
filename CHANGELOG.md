@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Japanese card names matching hanafuda-art (`matsu-ni-tsuru`, etc.) alongside existing English ids
+- Bidirectional lookups between English card ids and Japanese names
+- Pure `checkTeyaku` helper for redeal checks on hands or the field
+- Pure `checkTsukiFuda` helper that scores month cards when given the current month
+- Configurable base points for hanami-zake and tsukimi-zake
+- Subpath exports for `core`, `scoring`, and `koikoi` so consumers can import primitives without the game engine
+- Unit tests for every yaku and its point values
+
+### Changed
+
+- Flower viewing and moon viewing now score 5 points by default (previously 3)
+- Month-card yaku now require the four cards of the supplied current month
+- Card objects include a `japaneseName` field
+- Package is marked `sideEffects: false` for tree-shaking
+
+### Fixed
+
+- Sankou no longer scores when the Rain-man is present
+
 ## [0.3.0] - 2025-01-21
 
 ### Added

@@ -1,14 +1,14 @@
 # Hanafuda Koi-Koi
 
-A modular JavaScript library for implementing Hanafuda card games, with a focus on Koi-Koi. This library provides core functionality for card management, game state handling, and scoring according to traditional Koi-Koi rules.
+A modular JavaScript library for implementing Hanafuda card games, with a focus on Koi-Koi. Version 0.4.0 is meant to be used as card primitives, yaku checking, and rule configuration. The optional turn-loop engine is still exported, but games such as [hanafuda-art](https://github.com/fudapop/hanafuda-art) can ignore it and call the pure helpers directly.
 
 ## Features
 
-- Complete Hanafuda card game engine
-- Scoring system with traditional yaku (combinations)
-- State management with serialization support
-- Collection-based card management
-- Phase-based game flow
+- Complete 48-card Hanafuda deck with English ids and Japanese names
+- Pure card, matching, collection, and deck helpers
+- Yaku checking with configurable Koi-Koi rules
+- Hand and field redeal checks (`teshi`, `kuttsuki`)
+- Optional Koi-Koi game engine and state serialization
 
 ## Installation
 
@@ -18,10 +18,17 @@ A modular JavaScript library for implementing Hanafuda card games, with a focus 
 npm install @fudapop/hanafuda-js
 ```
 
+The package is tree-shakable (`sideEffects: false`). Import only the modules you need:
+
+```typescript
+import { CARDS, getCardByJapaneseName } from "@fudapop/hanafuda-js/core"
+import { createScoringManager, KOIKOI_RULES, checkTeyaku } from "@fudapop/hanafuda-js/scoring"
+```
+
 ### Deno
 
 ```typescript
-import { KoiKoi } from "jsr:@fudapop/hanafuda-js"
+import { createScoringManager, KOIKOI_RULES } from "jsr:@fudapop/hanafuda-js"
 ```
 
 ### CDN
@@ -36,170 +43,147 @@ Then use it globally:
 
 ```html
 <script>
-  const game = new hanafudaJS.KoiKoi()
-
-  // Start a new round
-  const { state, teyaku } = game.startRound()
-
-  // Access other exports
+  const scoring = hanafudaJS.createScoringManager(hanafudaJS.KOIKOI_RULES)
   const deck = hanafudaJS.createStandardDeck()
   const collection = hanafudaJS.createCollection()
 </script>
 ```
 
-## Usage
+## Card primitives
 
-### ESM/TypeScript
+Cards are addressed by index `0-47`. Each card keeps its English `id` (`pine-crane`) and now also has the Japanese name used by hanafuda-art saves and asset paths (`matsu-ni-tsuru`).
 
 ```typescript
-import { KoiKoi, createStandardDeck, createCollection } from "@fudapop/hanafuda-js"
+import {
+  CARDS,
+  getCard,
+  getCardById,
+  getCardByJapaneseName,
+  cardIdToJapaneseName,
+  japaneseNameToCardId,
+  createCollection,
+  isMatch,
+} from "@fudapop/hanafuda-js/core"
 
-// Create a new game instance
-const game = new KoiKoi()
+const crane = getCard(0)
+// { id: "pine-crane", name: "crane", japaneseName: "matsu-ni-tsuru", month: 1, ... }
 
-// Start a new round
+cardIdToJapaneseName("pine-crane") // "matsu-ni-tsuru"
+japaneseNameToCardId("matsu-ni-tsuru") // "pine-crane"
+getCardByJapaneseName("sakura-ni-maku")?.id // "cherry-curtain"
+
+const field = createCollection({ cards: [0, 8, 28] })
+isMatch(0, 1) // true, both January
+```
+
+These helpers are pure: they do not mutate their inputs. Collections and decks are explicit mutable containers for game state.
+
+## Yaku checking
+
+Use the scoring manager, or the category checkers, with captured cards. Pass `currentMonth` so month cards (`tsuki-fuda`) can score and so Koi-Koi seasonal viewing limits apply.
+
+```typescript
+import { createCollection } from "@fudapop/hanafuda-js/core"
+import { createScoringManager, KOIKOI_RULES } from "@fudapop/hanafuda-js/scoring"
+
+const captured = createCollection({ cards: [8, 32] }) // cherry curtain + sake cup
+const scoring = createScoringManager(KOIKOI_RULES)
+
+scoring(captured, { currentMonth: 3 })
+// [{ name: "hanami-zake", points: 10 }]  // 5 base, doubled in March
+
+scoring(captured, { currentMonth: 4 })
+// []  // KOIKOI_RULES.viewing.seasonalOnly
+```
+
+### Default Koi-Koi point values
+
+| Yaku | Points |
+| --- | --- |
+| Gokou | 15 |
+| Shikou | 8 |
+| Ame-shikou | 7 |
+| Sankou | 6 |
+| Hanami-zake | 5 |
+| Tsukimi-zake | 5 |
+| Ino-shika-chou | 5 |
+| Aka-tan | 5 |
+| Ao-tan | 5 |
+| Tan | 1 + 1 per extra ribbon |
+| Tane | 1 + 1 per extra animal |
+| Kasu | 1 + 1 per extra chaff |
+| Tsuki-fuda | 4 |
+| Teshi | 6 |
+| Kuttsuki | 6 |
+
+Viewing points are configurable:
+
+```typescript
+import { createViewingChecker } from "@fudapop/hanafuda-js/scoring"
+
+const checker = createViewingChecker({
+  points: 5,
+  hanamiPoints: 5,
+  tsukimiPoints: 5,
+  seasonalOnly: true,
+})
+```
+
+### Month cards
+
+```typescript
+import { checkTsukiFuda, createScoringManager } from "@fudapop/hanafuda-js/scoring"
+
+checkTsukiFuda(captured, 1) // scores only if all four January cards are present
+
+const scoring = createScoringManager()
+scoring(captured, { currentMonth: 1 })
+```
+
+### Hand yaku and redeals
+
+`checkTeyaku` is a pure function. It accepts a hand or the field, as an array of indices or a collection. Four cards of one month is `teshi`; four pairs is `kuttsuki`. Either result is a redeal condition.
+
+```typescript
+import { checkTeyaku } from "@fudapop/hanafuda-js/scoring"
+
+checkTeyaku(playerHand) // teshi / kuttsuki / []
+checkTeyaku(fieldCards) // four of one month on the field also triggers a redeal
+```
+
+## Optional game engine
+
+The original Koi-Koi turn loop is still available if you want it:
+
+```typescript
+import { createKoiKoiGame } from "@fudapop/hanafuda-js"
+
+const game = createKoiKoiGame()
 const { state, teyaku } = game.startRound()
 ```
 
-### CommonJS
+Prefer the primitive and scoring APIs when you already have your own turn loop.
 
-```javascript
-const { KoiKoi, createStandardDeck, createCollection } = require("@fudapop/hanafuda-js")
+## 0.4.0 behavior changes
 
-// Create a new game instance
-const game = new KoiKoi()
+These scoring results changed; the public function signatures did not:
 
-// Start a new round
-const { state, teyaku } = game.startRound()
-```
-
-### Basic Game Setup
-
-```javascript
-import { KoiKoi } from "./src/koikoi/koikoi.js"
-
-// Create a new game instance
-const game = new KoiKoi()
-
-// Start a new round
-const { state, teyaku } = game.startRound()
-
-// Check for any initial teyaku (hand yaku)
-if (Object.keys(teyaku).length > 0) {
-  for (const [playerId, playerTeyaku] of Object.entries(teyaku)) {
-    console.log(`Player ${playerId} has teyaku:`, playerTeyaku)
-  }
-}
-```
-
-### Playing a Turn
-
-```javascript
-// Select a card from hand
-const result = game.selectCard(cardIndex, "hand")
-if (result.type === "NO_MATCHES") {
-  // No matches available - card will be discarded
-  game.placeSelectedCard()
-} else if (result.type === "SELECTION_UPDATED") {
-  // Card selected - now select matching field cards
-  const fieldResult = game.selectCard(fieldCardIndex, "field")
-  if (fieldResult.type === "SELECTION_UPDATED") {
-    // Play the selected cards
-    const playResult = game.playCards()
-    // Handle the result (DECK_DRAW, SCORE_UPDATE, etc.)
-  }
-}
-```
-
-### Handling Drawn Cards
-
-```javascript
-// After playing cards, a card is automatically drawn
-// The result will indicate if there are matches
-if (result.type === "DECK_DRAW") {
-  if (result.data.hasMatches) {
-    // Must select matching cards from the field
-    const fieldResult = game.selectCard(fieldCardIndex, "field")
-    if (fieldResult.type === "SELECTION_UPDATED") {
-      game.playCards()
-    }
-  } else {
-    // Card was automatically placed on the field
-    // Game moves to next player
-  }
-}
-```
-
-### Scoring and Koi-Koi Decisions
-
-```javascript
-// When a scoring combination is completed
-if (result.type === "SCORE_UPDATE") {
-  const { completedYaku } = result.data
-  console.log("Completed yaku:", completedYaku)
-
-  // Player decides whether to continue (koi-koi) or end the round
-  const chooseKoiKoi = confirm("Would you like to declare Koi-Koi and continue?")
-  const decision = game.makeKoiKoiDecision(chooseKoiKoi)
-
-  if (decision.type === "ROUND_END") {
-    console.log("Round ended! Winner:", decision.data.winner)
-    console.log("Final yaku:", decision.data.yaku)
-  }
-}
-```
-
-### State Management
-
-```javascript
-// Get current game state
-const state = game.getState()
-
-// Save game state
-const savedState = JSON.stringify(state)
-localStorage.setItem("hanafudaGameState", savedState)
-
-// Load game state
-const loadedState = localStorage.getItem("hanafudaGameState")
-if (loadedState) {
-  const game = new KoiKoi()
-  // TODO: Implement state loading
-}
-```
+- Hanami-zake and tsukimi-zake default to 5 points instead of 3. Pass `viewing.points` (or `hanamiPoints` / `tsukimiPoints`) to restore another value.
+- Card objects now include `japaneseName`. Existing `id` and `name` fields are unchanged.
+- Sankou no longer scores when the Rain-man is present.
 
 ## Example Application
 
-An example web application demonstrating the library's features is available in the [example/](./example) directory. It provides a basic interface for playing Hanafuda Koi-Koi and showcases:
-
-- Game state management
-- Card selection and matching
-- Basic game flow implementation
-- State persistence using localStorage
-
-See the [example README](./example/README.md) for setup and running instructions.
-
-## Game Phases
-
-The game follows these phases:
-
-- `WAITING_FOR_HAND_CARD`: Player needs to select a card from their hand
-- `WAITING_FOR_FIELD_CARDS`: Player needs to select matching cards from the field
-- `NO_MATCHES_DISCARD`: No matches available, card will be discarded
-- `WAITING_FOR_DECK_MATCH`: Player must capture matching cards for drawn card
-- `WAITING_FOR_KOI_DECISION`: Player must decide whether to continue (koi-koi)
-- `ROUND_END`: Round is complete
+An example web application demonstrating the library's features is available in the [example/](./example) directory.
 
 ## Development
 
 ```bash
-# Clone the repository
 git clone https://github.com/fudapop/hanafuda-js.git
-
-# Navigate to the project directory
 cd hanafuda-js
-
-# Install dependencies (if any)
-deno install
+npm install
+npm test
+npm run typecheck
 ```
 
 ## Project Structure
@@ -207,10 +191,10 @@ deno install
 ```
 hanafuda-js/
 ├── src/
-│   ├── core/           # Core game mechanics (cards, matching, collections)
-│   ├── koikoi/           # Game state management and main game loop
-│   └── scoring/        # Yaku scoring system and rules
-├── tests/              # Test suites
+│   ├── core/           # Card primitives, matching, collections, deck
+│   ├── scoring/        # Yaku definitions, rule config, pure checkers
+│   └── koikoi/         # Optional game engine
+├── tests/
 └── README.md
 ```
 
