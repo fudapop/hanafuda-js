@@ -23,14 +23,15 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           version="${tag#v}"
           pkg_version="$(node -p "require('./package.json').version")"
+          lock_version="$(node -p "require('./package-lock.json').version")"
           deno_version="$(node -p "JSON.parse(require('fs').readFileSync('deno.json', 'utf8')).version")"
 
-          if [ "$pkg_version" != "$version" ] || [ "$deno_version" != "$version" ]; then
-            echo "::error::Tag ${tag} does not match package.json (${pkg_version}) and deno.json (${deno_version})."
+          if [ "$pkg_version" != "$version" ] || [ "$lock_version" != "$version" ] || [ "$deno_version" != "$version" ]; then
+            echo "::error::Tag ${tag} does not match package.json (${pkg_version}), package-lock.json (${lock_version}), and deno.json (${deno_version})."
             exit 1
           fi
 
-          echo "Tag ${tag} matches package.json and deno.json (${version})."
+          echo "Tag ${tag} matches package.json, package-lock.json, and deno.json (${version})."
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

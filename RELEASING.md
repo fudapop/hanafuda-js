@@ -32,7 +32,7 @@ JSR publishing from GitHub Actions uses OIDC. No JSR token is required once the 
 
 ## Release flow
 
-1. Create a branch and bump the version in `package.json`, `deno.json`, and `CHANGELOG.md`. Keep those versions identical.
+1. Create a branch and bump the version in `package.json`, `deno.json`, and `CHANGELOG.md`. Keep those versions identical. After you edit `package.json`, run `npm install --package-lock-only` to update the root version in `package-lock.json`, and commit that file with the bump.
 2. Open a pull request. CI runs typecheck, tests, build, and `npx jsr publish --dry-run`.
 3. Squash-merge the pull request into `main`.
 4. Check out the merge commit on `main` and push a matching tag:
@@ -44,10 +44,10 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-Use the same `X.Y.Z` value that is already in `package.json` and `deno.json`. For example, version `0.4.0` is tagged `v0.4.0`.
+Use the same `X.Y.Z` value that is already in `package.json`, `package-lock.json`, and `deno.json`. For example, version `0.4.0` is tagged `v0.4.0`.
 
 5. The **Publish** workflow then:
-   - checks that the tag matches both `package.json` and `deno.json`
+   - checks that the tag matches `package.json`, `package-lock.json`, and `deno.json`
    - runs typecheck, tests, and build
    - stages the npm package with trusted publishing and provenance
    - publishes to JSR with OIDC
