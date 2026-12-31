@@ -21,7 +21,7 @@ describe("ViewingYaku", () => {
     let result: YakuResult[] = viewingChecker(collection)
     expect(result).toHaveLength(1)
     expect(result[0].name).toBe("hanami-zake")
-    expect(result[0].points).toBe(3)
+    expect(result[0].points).toBe(5)
 
     // Test with missing card
     collection.remove(CURTAIN)
@@ -43,7 +43,7 @@ describe("ViewingYaku", () => {
     let result: YakuResult[] = viewingChecker(collection)
     expect(result).toHaveLength(1)
     expect(result[0].name).toBe("tsukimi-zake")
-    expect(result[0].points).toBe(3)
+    expect(result[0].points).toBe(5)
 
     // Test with missing card
     collection.remove(MOON)
@@ -88,14 +88,14 @@ describe("ViewingYaku", () => {
     collection.addMany([CURTAIN, SAKE_CUP])
     let result: YakuResult[] = viewingChecker(collection, { currentMonth: 3 } as ScoringContext)
     expect(result).toHaveLength(1)
-    expect(result[0].points).toBe(6) // Double points in season
+    expect(result[0].points).toBe(10) // Double points in season
 
     // Test tsukimi-zake in season (month 8)
     collection.clear()
     collection.addMany([MOON, SAKE_CUP])
     result = viewingChecker(collection, { currentMonth: 8 } as ScoringContext)
     expect(result).toHaveLength(1)
-    expect(result[0].points).toBe(6) // Double points in season
+    expect(result[0].points).toBe(10) // Double points in season
 
     // Test with seasonal restriction
     const seasonalChecker: ScoringManager = createViewingChecker({
@@ -136,5 +136,45 @@ describe("ViewingYaku", () => {
     })
     result = alwaysChecker(collection)
     expect(result).toHaveLength(1)
+  })
+
+  it("uses configurable viewing point values", () => {
+    const collection: Collection = createCollection()
+    collection.addMany([CURTAIN, SAKE_CUP])
+
+    const customChecker: ScoringManager = createViewingChecker({ points: 3 })
+    let result: YakuResult[] = customChecker(collection)
+    expect(result[0].points).toBe(3)
+
+    const splitChecker: ScoringManager = createViewingChecker({
+      hanamiPoints: 4,
+      tsukimiPoints: 7,
+    })
+    result = splitChecker(collection)
+    expect(result[0].name).toBe("hanami-zake")
+    expect(result[0].points).toBe(4)
+
+    collection.clear()
+    collection.addMany([MOON, SAKE_CUP])
+    result = splitChecker(collection)
+    expect(result[0].name).toBe("tsukimi-zake")
+    expect(result[0].points).toBe(7)
+  })
+
+  it("limits viewing yaku to their months when seasonalOnly is set", () => {
+    const collection: Collection = createCollection()
+    const seasonalChecker: ScoringManager = createViewingChecker({
+      seasonalOnly: true,
+      seasonalBonus: false,
+    })
+
+    collection.addMany([CURTAIN, SAKE_CUP])
+    expect(seasonalChecker(collection, { currentMonth: 3 })).toHaveLength(1)
+    expect(seasonalChecker(collection, { currentMonth: 4 })).toHaveLength(0)
+
+    collection.clear()
+    collection.addMany([MOON, SAKE_CUP])
+    expect(seasonalChecker(collection, { currentMonth: 8 })).toHaveLength(1)
+    expect(seasonalChecker(collection, { currentMonth: 9 })).toHaveLength(0)
   })
 })

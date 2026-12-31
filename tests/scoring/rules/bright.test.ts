@@ -73,7 +73,7 @@ describe("BrightYaku", () => {
     // Test with allowMultiple = true
     brightChecker = createBrightChecker({ allowMultiple: true })
     result = brightChecker(collection)
-    expect(result).toHaveLength(4)
-    expect(result.map((y) => y.name).sort()).toEqual(["ame-shikou", "gokou", "sankou", "shikou"])
+    expect(result).toHaveLength(3)
+    expect(result.map((y) => y.name).sort()).toEqual(["ame-shikou", "gokou", "shikou"])
   })
 })
