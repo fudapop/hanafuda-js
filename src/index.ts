@@ -1,3 +1,3 @@
-export * from "./core/index"
-export * from "./koikoi/index"
-export * from "./scoring/index"
+export * from "./core/index.ts"
+export * from "./koikoi/index.ts"
+export * from "./scoring/index.ts"
