@@ -1,28 +1,120 @@
 name: Publish
+
 on:
   push:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
-  publish-npm:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "18"
-          registry-url: "https://registry.npmjs.org"
+          node-version: "24"
+          cache: npm
       - run: npm ci
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
+      - name: Verify tag matches package versions
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          pkg_version="$(node -p "require('./package.json').version")"
+          lock_version="$(node -p "require('./package-lock.json').version")"
+          deno_version="$(node -p "JSON.parse(require('fs').readFileSync('deno.json', 'utf8')).version")"
 
-  publish-jsr:
+          if [ "$pkg_version" != "$version" ] || [ "$lock_version" != "$version" ] || [ "$deno_version" != "$version" ]; then
+            echo "::error::Tag ${tag} does not match package.json (${pkg_version}), package-lock.json (${lock_version}), and deno.json (${deno_version})."
+            exit 1
+          fi
+
+          echo "Tag ${tag} matches package.json, package-lock.json, and deno.json (${version})."
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  publish-npm:
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      # Do not set registry-url. setup-node v6 writes an _authToken line and a
+      # placeholder NODE_AUTH_TOKEN, which prevents npm from using OIDC.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Ensure npm supports staged trusted publishing
+        run: |
+          npm install --global npm@latest
+          npm_version="$(npm --version)"
+          echo "Using npm ${npm_version}"
+          node -e '
+            const version = process.argv[1].split(".").map(Number)
+            const tooOld =
+              version[0] < 11 ||
+              (version[0] === 11 && version[1] < 15)
+            if (tooOld) {
+              console.error("npm >= 11.15.0 is required for npm stage publish")
+              process.exit(1)
+            }
+          ' "$npm_version"
+      - run: npm ci
+      - name: Fail if version is already live on npm
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          package_name="$(node -p "require('./package.json').name")"
+
+          set +e
+          npm_view_output="$(npm view "${package_name}@${version}" version 2>&1)"
+          npm_view_status=$?
+          set -e
+
+          if [ "$npm_view_status" -eq 0 ]; then
+            echo "::error::${package_name}@${version} is already live on npm. Refusing to publish twice."
+            exit 1
+          fi
+          if ! printf '%s\n' "$npm_view_output" | grep -q "E404"; then
+            echo "::error::Failed to check npm for an existing live ${package_name}@${version} release."
+            printf '%s\n' "$npm_view_output"
+            exit 1
+          fi
+
+          echo "${package_name}@${version} is not live on npm."
+      - run: npm stage publish --provenance --access public
+
+  publish-jsr:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Fail if version is already published on JSR
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          package_name="$(node -p "require('./package.json').name")"
+
+          jsr_status="$(curl -sS -o /tmp/jsr-version.json -w "%{http_code}" "https://jsr.io/${package_name}/${version}_meta.json")"
+          if [ "$jsr_status" = "200" ]; then
+            echo "::error::${package_name}@${version} is already published on JSR. Refusing to publish twice."
+            exit 1
+          fi
+          if [ "$jsr_status" != "404" ]; then
+            echo "::error::Unexpected JSR response ${jsr_status} while checking whether ${package_name}@${version} exists."
+            cat /tmp/jsr-version.json || true
+            exit 1
+          fi
+
+          echo "${package_name}@${version} is not published on JSR."
       - run: npx jsr publish

@@ -184,7 +184,12 @@ cd hanafuda-js
 npm install
 npm test
 npm run typecheck
+npm run build
 ```
+
+CI runs on Node 24. The published package still supports the Node versions listed in `engines`.
+
+See [RELEASING.md](./RELEASING.md) for the release process.
 
 ## Project Structure
 
