@@ -37,12 +37,7 @@
     "build": "rm -rf dist && tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build",
-    "version": "git add -A",
-    "postversion": "git push && git push --tags",
-    "release:patch": "npm version patch -m \"Release %s\"",
-    "release:minor": "npm version minor -m \"Release %s\"",
-    "release:major": "npm version major -m \"Release %s\""
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "hanafuda",

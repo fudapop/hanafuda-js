@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI now runs on pull requests and pushes to `main` with Node 24, typecheck, tests, build, and a JSR publish dry run
+- npm publishing uses trusted publishing with provenance instead of a long-lived token
+- Release tags must match both `package.json` and `deno.json`, and publishing fails if the version already exists
+- Root JSR exports now include `.ts` extensions so `jsr publish` can resolve modules
+
+### Removed
+
+- `release:*`, `version`, and `postversion` scripts that pushed directly to `main`
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
