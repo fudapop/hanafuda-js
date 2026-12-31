@@ -89,6 +89,9 @@ export const createViewingChecker = (rules: ViewingRules = {}): ScoringManager =
     weatherDependent = false,
     seasonalBonus = false,
     seasonalOnly = false,
+    points: defaultPoints = HANAMI.points,
+    hanamiPoints = defaultPoints,
+    tsukimiPoints = defaultPoints,
   } = rules
 
   return (collection: Collection, context: ScoringContext = {}): YakuResult[] => {
@@ -100,18 +103,26 @@ export const createViewingChecker = (rules: ViewingRules = {}): ScoringManager =
     }
 
     // Check Hanami (Flower Viewing)
-    const hanamiPoints = HANAMI.check(collection)
-    if (hanamiPoints > 0) {
-      const points = applyViewingRules("hanami-zake", hanamiPoints, context, rules)
+    if (HANAMI.check(collection) > 0) {
+      const points = applyViewingRules("hanami-zake", hanamiPoints, context, {
+        mode,
+        weatherDependent,
+        seasonalBonus,
+        seasonalOnly,
+      })
       if (points > 0) {
         completed.push({ name: HANAMI.name, points })
       }
     }
 
     // Check Tsukimi (Moon Viewing)
-    const tsukimiPoints = TSUKIMI.check(collection)
-    if (tsukimiPoints > 0) {
-      const points = applyViewingRules("tsukimi-zake", tsukimiPoints, context, rules)
+    if (TSUKIMI.check(collection) > 0) {
+      const points = applyViewingRules("tsukimi-zake", tsukimiPoints, context, {
+        mode,
+        weatherDependent,
+        seasonalBonus,
+        seasonalOnly,
+      })
       if (points > 0) {
         completed.push({ name: TSUKIMI.name, points })
       }

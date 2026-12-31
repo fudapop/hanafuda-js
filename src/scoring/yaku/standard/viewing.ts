@@ -5,7 +5,7 @@ import type { YakuInstance } from "../types.ts"
 export const HANAMI: YakuInstance = defineYaku({
   name: "hanami-zake",
   description: ["Flower Viewing"],
-  points: 3,
+  points: 5,
   pattern: {
     cards: [
       { id: "cherry-curtain" }, // Curtain with Cherry Blossoms
@@ -18,7 +18,7 @@ export const HANAMI: YakuInstance = defineYaku({
 export const TSUKIMI: YakuInstance = defineYaku({
   name: "tsukimi-zake",
   description: ["Moon Viewing"],
-  points: 3,
+  points: 5,
   pattern: {
     cards: [
       { id: "susuki-moon" }, // Moon with Susuki Grass

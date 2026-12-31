@@ -21,7 +21,7 @@ const results: YakuResult[] = scoring(collection, {
   weather: "clear",
   checkTeyaku: false,
 } as ScoringContext)
-// [{ name: "hanami-zake", points: 6 }, ...]
+// [{ name: "hanami-zake", points: 10 }, ...]
 ```
 
 ### Yaku Definitions
@@ -133,6 +133,7 @@ const scoring = createScoringManager(customRules)
 ### Initial Hand Scoring
 
 ```typescript
+import { checkTeyaku } from "./rules/hand"
 import type { ScoringContext, YakuResult } from "./rules/types"
 
 // Check for teyaku (hand yaku)
@@ -140,6 +141,9 @@ const results: YakuResult[] = scoring(collection, {
   checkTeyaku: true,
 } as ScoringContext)
 // [{ name: "teshi", points: 6 }]
+
+// The same pure check works for the field, including four-of-a-month redeals
+checkTeyaku(fieldCards)
 ```
 
 ## Design Principles

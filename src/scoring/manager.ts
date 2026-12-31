@@ -68,7 +68,12 @@ export const KOIKOI_RULES: RuleConfig = {
   bright: { allowMultiple: false },
   animal: { countSakeCup: true, allowMultiple: true },
   ribbon: { allowMultiple: true },
-  viewing: { weatherDependent: true, seasonalBonus: true, seasonalOnly: true },
+  viewing: {
+    weatherDependent: true,
+    seasonalBonus: true,
+    seasonalOnly: true,
+    points: 5,
+  },
   chaff: { extraPoints: 1 },
   month: { allowMultipleMonths: false },
 }
