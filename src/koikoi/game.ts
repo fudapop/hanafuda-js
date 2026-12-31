@@ -289,7 +289,10 @@ export const createKoiKoiGame = (
     }
 
     const capturedPile = state.players[state.currentPlayer].captured
-    const completedYaku = scoring(capturedPile)
+    const completedYaku = scoring(capturedPile, {
+      currentMonth: state.currentMonth,
+      weather: state.weather ?? undefined,
+    })
 
     if (completedYaku.length > 0) {
       state.completedYaku = completedYaku
@@ -545,7 +548,10 @@ export const createKoiKoiGame = (
     capturedPile?.addMany([sourceCard, ...fieldCards])
 
     // Check for completed yaku
-    const completedYaku = scoring(capturedPile)
+    const completedYaku = scoring(capturedPile, {
+      currentMonth: state.currentMonth,
+      weather: state.weather ?? undefined,
+    })
 
     selectedHandCard = null
     selectedFieldCards.clear()

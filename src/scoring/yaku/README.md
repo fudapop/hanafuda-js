@@ -54,8 +54,8 @@ const yaku: YakuDefinition = {
 
 | Name                  | Description    | Points | Pattern                   |
 | --------------------- | -------------- | ------ | ------------------------- |
-| Hanami-zake (花見酒)  | Flower Viewing | 3      | Cherry Curtain + Sake Cup |
-| Tsukimi-zake (月見酒) | Moon Viewing   | 3      | Moon + Sake Cup           |
+| Hanami-zake (花見酒)  | Flower Viewing | 5      | Cherry Curtain + Sake Cup |
+| Tsukimi-zake (月見酒) | Moon Viewing   | 5      | Moon + Sake Cup           |
 
 ### Animal Yaku (タネ役)
 

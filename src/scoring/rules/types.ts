@@ -30,6 +30,12 @@ export type ViewingRules = {
   seasonalBonus?: boolean
   /** Whether to restrict yaku to their appropriate seasons */
   seasonalOnly?: boolean
+  /** Base points for both viewing yaku (default 5) */
+  points?: number
+  /** Base points for hanami-zake; overrides `points` when set */
+  hanamiPoints?: number
+  /** Base points for tsukimi-zake; overrides `points` when set */
+  tsukimiPoints?: number
 }
 
 export type ChaffRules = {

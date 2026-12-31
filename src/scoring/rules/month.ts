@@ -4,50 +4,57 @@ import type { Collection } from "../../core/types.ts"
 import type { ScoringContext, ScoringManager, YakuResult } from "../types.ts"
 import type { MonthRules } from "./types.ts"
 
+const countCardsByMonth = (collection: Collection): number[] => {
+  const monthCounts = new Array<number>(12).fill(0)
+  for (const cardIndex of collection) {
+    const card = getCard(cardIndex)
+    if (card) {
+      monthCounts[card.month - 1]++
+    }
+  }
+  return monthCounts
+}
+
+/**
+ * Check month-card yaku for a collection.
+ * Requires `currentMonth` so the four cards of that month can score.
+ */
+export const checkTsukiFuda = (
+  collection: Collection,
+  currentMonth: number,
+  rules: MonthRules = {}
+): YakuResult[] => {
+  if (!Number.isInteger(currentMonth) || currentMonth < 1 || currentMonth > 12) {
+    return []
+  }
+
+  const { allowMultipleMonths = false } = rules
+  const completed: YakuResult[] = []
+  const monthCounts = countCardsByMonth(collection)
+
+  if (monthCounts[currentMonth - 1] === 4) {
+    completed.push({ name: TSUKI_FUDA.name, points: TSUKI_FUDA.points })
+  }
+
+  if (allowMultipleMonths) {
+    monthCounts.forEach((count, index) => {
+      const month = index + 1
+      if (month !== currentMonth && count === 4) {
+        completed.push({ name: TSUKI_FUDA.name, points: TSUKI_FUDA.points })
+      }
+    })
+  }
+
+  return completed
+}
+
 /**
  * Create a custom month cards yaku checker with specific rules
  */
 export const createMonthChecker = (rules: MonthRules = {}): ScoringManager => {
-  const { allowMultipleMonths = false } = rules
-
   return (collection: Collection, context: ScoringContext = {}): YakuResult[] => {
-    const completed: YakuResult[] = []
-
-    if (!context?.currentMonth) return completed
-
-    // Check current month
-    const monthYaku = {
-      ...TSUKI_FUDA,
-      pattern: {
-        cards: [{ month: context.currentMonth, count: 4 }],
-      },
-    }
-
-    const monthPoints = monthYaku.check(collection)
-    if (monthPoints > 0) {
-      completed.push({ name: TSUKI_FUDA.name, points: monthPoints })
-    }
-
-    // If allowed, check other months too
-    if (allowMultipleMonths) {
-      // Get counts for all months
-      const monthCounts = new Array(12).fill(0)
-      for (const cardIndex of collection) {
-        const card = getCard(cardIndex)
-        if (card && card.month !== context.currentMonth) {
-          monthCounts[card.month - 1]++
-        }
-      }
-
-      // Add yaku for any other months with 4 cards
-      monthCounts.forEach((count) => {
-        if (count === 4) {
-          completed.push({ name: TSUKI_FUDA.name, points: TSUKI_FUDA.points })
-        }
-      })
-    }
-
-    return completed
+    if (!context?.currentMonth) return []
+    return checkTsukiFuda(collection, context.currentMonth, rules)
   }
 }
 

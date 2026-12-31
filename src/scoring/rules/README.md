@@ -70,6 +70,12 @@ type ViewingRules = {
   seasonalBonus?: boolean
   /** Restrict yaku to their appropriate seasons */
   seasonalOnly?: boolean
+  /** Base points for both viewing yaku (default 5) */
+  points?: number
+  /** Base points for hanami-zake; overrides `points` when set */
+  hanamiPoints?: number
+  /** Base points for tsukimi-zake; overrides `points` when set */
+  tsukimiPoints?: number
 }
 
 type ViewingYakuMode = "NEVER" | "LIMITED" | "ALWAYS"

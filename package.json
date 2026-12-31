@@ -1,18 +1,42 @@
 {
   "name": "@fudapop/hanafuda-js",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A modular JavaScript library for implementing Hanafuda card games, with a focus on Koi-Koi. Features core mechanics, scoring rules, and state management.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "unpkg": "./dist/index.min.js",
   "jsdelivr": "./dist/index.min.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.mjs",
+      "require": "./dist/core.js"
+    },
+    "./scoring": {
+      "types": "./dist/scoring.d.ts",
+      "import": "./dist/scoring.mjs",
+      "require": "./dist/scoring.js"
+    },
+    "./koikoi": {
+      "types": "./dist/koikoi.d.ts",
+      "import": "./dist/koikoi.mjs",
+      "require": "./dist/koikoi.js"
+    }
+  },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "rm -rf dist && tsup",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build",
     "version": "git add -A",
     "postversion": "git push && git push --tags",

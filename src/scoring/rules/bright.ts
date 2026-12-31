@@ -32,6 +32,10 @@ export const createBrightChecker = (rules: BrightRules = {}): ScoringManager => 
         effectiveCollection = createCollection({ cards: Array.from(collection) })
         effectiveCollection.remove(RAIN_MAN) // Remove Rain-man
       }
+      // Sankou is three brights excluding the Rain-man
+      if (yaku === SANKOU && collection.has(RAIN_MAN)) {
+        continue
+      }
       const points = yaku.check(effectiveCollection)
       if (points > 0) {
         completed.push({ name: yaku.name, points })
