@@ -48,12 +48,13 @@ Use the same `X.Y.Z` value that is already in `package.json` and `deno.json`. Fo
 
 5. The **Publish** workflow then:
    - checks that the tag matches both `package.json` and `deno.json`
-   - fails if that version already exists on npm or JSR
    - runs typecheck, tests, and build
    - publishes to npm with trusted publishing and provenance
    - publishes to JSR with OIDC
 
-If the tag and package versions differ, or if the version is already published, the workflow fails and does not publish.
+Each registry job fails clearly if that version is already published there, and does not publish it again. npm and JSR publish independently, so if one registry fails, re-run the failed job to publish the missing registry.
+
+If the tag and package versions differ, the workflow fails and does not publish.
 
 ## Consumer Node support
 
