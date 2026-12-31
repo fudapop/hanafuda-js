@@ -18,16 +18,48 @@ const matchesPattern = (cardIndex: number, pattern: CardPattern): boolean => {
 }
 
 /**
- * Prefer more specific clauses so a named card is reserved before a type count.
- * Ame-shikou needs this: the Rain-man is both `willow-rain-man` and a bright.
+ * Expand each clause into one slot per required card.
  */
-const patternSpecificity = (pattern: CardPattern): number => {
-  let score = 0
-  if (pattern.id) score += 8
-  if (pattern.flower) score += 4
-  if (pattern.month) score += 2
-  if (pattern.type) score += 1
-  return score
+const expandSlots = (patterns: CardPattern[]): CardPattern[] => {
+  const slots: CardPattern[] = []
+  for (const pattern of patterns) {
+    const count = pattern.count || 1
+    for (let i = 0; i < count; i++) {
+      slots.push(pattern)
+    }
+  }
+  return slots
+}
+
+/**
+ * Assign distinct cards to pattern slots. Overlapping clauses can share
+ * candidate cards, so a greedy first match is not enough.
+ */
+const canAssignDistinctCards = (collection: Collection, patterns: CardPattern[]): boolean => {
+  const cards = Array.from(collection)
+  const slots = expandSlots(patterns)
+  const slotMatch = new Array<number>(slots.length).fill(-1)
+  const cardMatch = new Map<number, number>()
+
+  const assign = (slot: number, seen: Set<number>): boolean => {
+    for (const cardIndex of cards) {
+      if (seen.has(cardIndex)) continue
+      if (!matchesPattern(cardIndex, slots[slot])) continue
+      seen.add(cardIndex)
+      const previousSlot = cardMatch.get(cardIndex)
+      if (previousSlot === undefined || assign(previousSlot, seen)) {
+        cardMatch.set(cardIndex, slot)
+        slotMatch[slot] = cardIndex
+        return true
+      }
+    }
+    return false
+  }
+
+  for (let slot = 0; slot < slots.length; slot++) {
+    if (!assign(slot, new Set())) return false
+  }
+  return slotMatch.every((cardIndex) => cardIndex !== -1)
 }
 
 /**
@@ -53,28 +85,8 @@ export const defineYaku = (definition: YakuDefinition): YakuInstance => {
       )
       if (collection.size < minRequired) return 0
 
-      // Each card may satisfy only one pattern clause. Match specific clauses first
-      // so a named bright is not also counted toward a bright-type requirement.
-      const used = new Set<number>()
-      const patterns = definition.pattern.cards
-        .map((pattern, index) => ({ pattern, index }))
-        .sort((a, b) => {
-          const diff = patternSpecificity(b.pattern) - patternSpecificity(a.pattern)
-          return diff !== 0 ? diff : a.index - b.index
-        })
-
-      for (const { pattern } of patterns) {
-        const needed = pattern.count || 1
-        let found = 0
-        for (const cardIndex of collection) {
-          if (used.has(cardIndex)) continue
-          if (!matchesPattern(cardIndex, pattern)) continue
-          used.add(cardIndex)
-          found++
-          if (found === needed) break
-        }
-        if (found < needed) return 0
-      }
+      // Each card may satisfy only one pattern clause.
+      if (!canAssignDistinctCards(collection, definition.pattern.cards)) return 0
 
       return definition.points
     },
