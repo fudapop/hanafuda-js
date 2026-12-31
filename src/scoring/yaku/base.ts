@@ -18,16 +18,16 @@ const matchesPattern = (cardIndex: number, pattern: CardPattern): boolean => {
 }
 
 /**
- * Find all cards in a collection that match a pattern
+ * Prefer more specific clauses so a named card is reserved before a type count.
+ * Ame-shikou needs this: the Rain-man is both `willow-rain-man` and a bright.
  */
-const findMatches = (collection: Collection, pattern: CardPattern): number[] => {
-  const matches: number[] = []
-  for (const cardIndex of collection) {
-    if (matchesPattern(cardIndex, pattern)) {
-      matches.push(cardIndex)
-    }
-  }
-  return matches
+const patternSpecificity = (pattern: CardPattern): number => {
+  let score = 0
+  if (pattern.id) score += 8
+  if (pattern.flower) score += 4
+  if (pattern.month) score += 2
+  if (pattern.type) score += 1
+  return score
 }
 
 /**
@@ -53,10 +53,27 @@ export const defineYaku = (definition: YakuDefinition): YakuInstance => {
       )
       if (collection.size < minRequired) return 0
 
-      // Check each card pattern
-      for (const pattern of definition.pattern.cards) {
-        const matches = findMatches(collection, pattern)
-        if (matches.length < (pattern.count || 1)) return 0
+      // Each card may satisfy only one pattern clause. Match specific clauses first
+      // so a named bright is not also counted toward a bright-type requirement.
+      const used = new Set<number>()
+      const patterns = definition.pattern.cards
+        .map((pattern, index) => ({ pattern, index }))
+        .sort((a, b) => {
+          const diff = patternSpecificity(b.pattern) - patternSpecificity(a.pattern)
+          return diff !== 0 ? diff : a.index - b.index
+        })
+
+      for (const { pattern } of patterns) {
+        const needed = pattern.count || 1
+        let found = 0
+        for (const cardIndex of collection) {
+          if (used.has(cardIndex)) continue
+          if (!matchesPattern(cardIndex, pattern)) continue
+          used.add(cardIndex)
+          found++
+          if (found === needed) break
+        }
+        if (found < needed) return 0
       }
 
       return definition.points

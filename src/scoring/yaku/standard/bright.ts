@@ -22,7 +22,7 @@ export const SHIKOU: YakuInstance = defineYaku({
   },
 })
 
-// Rain-man Four (雨四光)
+// Rain-man Four (雨四光): Rain-man plus three other brights
 export const AME_SHIKOU: YakuInstance = defineYaku({
   name: "ame-shikou",
   description: ["Rain-man Four"],

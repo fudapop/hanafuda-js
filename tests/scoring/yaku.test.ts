@@ -30,6 +30,8 @@ describe("Yaku definitions and point values", () => {
     expect(AME_SHIKOU.points).toBe(7)
     expect(AME_SHIKOU.check(collectionOf([0, 8, 28, 40]))).toBe(7)
     expect(AME_SHIKOU.check(collectionOf([0, 8, 40]))).toBe(0)
+    // Extra non-brights must not let the Rain-man count as one of the three other brights
+    expect(AME_SHIKOU.check(collectionOf([0, 8, 40, 2]))).toBe(0)
     expect(createBrightChecker()(collectionOf([0, 8, 28, 40]))).toEqual([
       { name: "ame-shikou", points: 7 },
     ])
