@@ -48,6 +48,33 @@ describe("BrightYaku", () => {
     expect(result[0].points).toBe(7)
   })
 
+  it("does not score ame-shikou for rain-man plus two other brights", () => {
+    const brightChecker: ScoringManager = createBrightChecker()
+
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, RAIN_MAN] }))).toEqual([])
+    // A fourth unrelated card must not complete the rainy yaku
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, RAIN_MAN, 2] }))).toEqual([])
+  })
+
+  it("keeps bright yaku boundaries mutually exclusive", () => {
+    const brightChecker: ScoringManager = createBrightChecker()
+
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN] }))).toEqual([])
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, PHOENIX] }))).toEqual([
+      { name: "sankou", points: 6 },
+    ])
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, RAIN_MAN] }))).toEqual([])
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, PHOENIX, MOON] }))).toEqual([
+      { name: "shikou", points: 8 },
+    ])
+    expect(brightChecker(createCollection({ cards: [CRANE, CURTAIN, MOON, RAIN_MAN] }))).toEqual([
+      { name: "ame-shikou", points: 7 },
+    ])
+    expect(
+      brightChecker(createCollection({ cards: [CRANE, CURTAIN, PHOENIX, MOON, RAIN_MAN] }))
+    ).toEqual([{ name: "gokou", points: 15 }])
+  })
+
   it("scores sankou (three brights)", () => {
     const collection: Collection = createCollection()
     const brightChecker: ScoringManager = createBrightChecker()

@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `release:*`, `version`, and `postversion` scripts that pushed directly to `main`
 
+## [0.4.1] - 2026-12-31
+
+### Fixed
+
+- Ame-shikou now requires the Rain-man plus three other brights; Rain-man plus two other brights no longer scores the rainy yaku
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

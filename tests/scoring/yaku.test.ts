@@ -9,6 +9,8 @@ import { TESHI, KUTTSUKI } from "../../src/scoring/yaku/standard/hand.ts"
 import { TSUKI_FUDA } from "../../src/scoring/yaku/standard/month.ts"
 import { createBrightChecker } from "../../src/scoring/rules/bright.ts"
 import { createScoringManager, KOIKOI_RULES } from "../../src/scoring/manager.ts"
+import { defineYaku } from "../../src/scoring/yaku/base.ts"
+import { CardType, FlowerType } from "../../src/core/cards.ts"
 
 const collectionOf = (cards: number[]) => createCollection({ cards })
 
@@ -30,6 +32,8 @@ describe("Yaku definitions and point values", () => {
     expect(AME_SHIKOU.points).toBe(7)
     expect(AME_SHIKOU.check(collectionOf([0, 8, 28, 40]))).toBe(7)
     expect(AME_SHIKOU.check(collectionOf([0, 8, 40]))).toBe(0)
+    // Extra non-brights must not let the Rain-man count as one of the three other brights
+    expect(AME_SHIKOU.check(collectionOf([0, 8, 40, 2]))).toBe(0)
     expect(createBrightChecker()(collectionOf([0, 8, 28, 40]))).toEqual([
       { name: "ame-shikou", points: 7 },
     ])
@@ -117,6 +121,26 @@ describe("Yaku definitions and point values", () => {
     const monthCards = collectionOf([0, 1, 2, 3])
     expect(scoring(monthCards, { currentMonth: 1 })).toEqual([{ name: "tsuki-fuda", points: 4 }])
     expect(scoring(monthCards, { currentMonth: 2 })).toEqual([])
+  })
+
+  it("assigns distinct cards when custom pattern clauses overlap", () => {
+    const overlapping = defineYaku({
+      name: "sankou",
+      description: ["Two brights plus a willow card"],
+      points: 5,
+      pattern: {
+        cards: [
+          { type: CardType.BRIGHT, count: 2 },
+          { flower: FlowerType.WILLOW, count: 1 },
+        ],
+      },
+    })
+
+    // Rain-man is both a bright and the willow bright. Matching must be able
+    // to reserve it for the willow clause regardless of insertion order.
+    expect(overlapping.check(collectionOf([40, 0, 8]))).toBe(5)
+    expect(overlapping.check(collectionOf([0, 8, 40]))).toBe(5)
+    expect(overlapping.check(collectionOf([40, 0]))).toBe(0)
   })
 
   it("does not mutate collections while checking yaku", () => {
