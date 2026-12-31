@@ -13,7 +13,7 @@ import { CardType, FlowerType, getCard, findCardIndicesByType } from "./cards"
 
 // Get the Crane card (Pine Bright)
 const crane = getCard(0)
-// { type: 'bright', flower: 'pine', month: 1, name: 'crane' }
+// { id: 'pine-crane', name: 'crane', japaneseName: 'matsu-ni-tsuru', type: 'bright', flower: 'pine', month: 1 }
 
 // Find all Bright cards
 const brights = findCardIndicesByType(CardType.BRIGHT)
@@ -131,6 +131,7 @@ export type FlowerType =
 export type Card = {
   id: string
   name: string
+  japaneseName: JapaneseCardName
   type: CardType
   flower: FlowerType
   month: number
